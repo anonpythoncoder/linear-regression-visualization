@@ -103,12 +103,10 @@
 </main>
 
 <script>
-  const W = 12, H = 8;          // plot size in data units
+  const W = 12, H = 8;         
 
   const svg = document.getElementById('stage');
-  const state = { points: [], squares: true, drag: null }; // drag: index of the point being moved
-
-  // ---- math ---------------------------------------------------------------
+  const state = { points: [], squares: true, drag: null };
 
   const sum = (items, f) => items.reduce((total, item) => total + f(item), 0);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -211,8 +209,6 @@
     if (line) renderReadout(line);
     else document.getElementById('readout').innerHTML = '<p class="empty">Додайте щонайменше дві точки з різними значеннями x, щоб побудувати лінію регресії.</p>';
   }
-
-  // ---- interaction --------------------------------------------------------
 
   function toData({ clientX, clientY }) {
     const p = new DOMPoint(clientX, clientY).matrixTransform(svg.getScreenCTM().inverse());
