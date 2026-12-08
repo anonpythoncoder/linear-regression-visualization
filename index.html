@@ -1,252 +1,452 @@
 <!DOCTYPE html>
 <html lang="uk">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Візуалізація лінійної регресії</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    color-scheme: light dark;
-    --bg:     light-dark(#eef1f5, #0e1320);
-    --panel:  light-dark(#ffffff, #151c2e);
-    --ink:    light-dark(#18213a, #e7ebf5);
-    --muted:  light-dark(#6b7590, #8c97b3);
-    --grid:   light-dark(#e6eaf1, #20293f);
-    --square: light-dark(#f5a524, #f5a524);
-    --accent: light-dark(#2457ff, #7c9bff);
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Візуалізація лінійної регресії</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#eef1f5, #0e1320);
+      --panel: light-dark(#ffffff, #151c2e);
+      --ink: light-dark(#18213a, #e7ebf5);
+      --muted: light-dark(#6b7590, #8c97b3);
+      --grid: light-dark(#e6eaf1, #20293f);
+      --square: light-dark(#f5a524, #f5a524);
+      --accent: light-dark(#2457ff, #7c9bff);
 
-    box-sizing: border-box;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  :root[data-theme="light"] { color-scheme: light; }
-  :root[data-theme="dark"]  { color-scheme: dark; }
-  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-
-  *, *::before, *::after { box-sizing: inherit; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 400 1rem/1.55 "Onest", system-ui, sans-serif;
-  }
-  main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
-
-  h1, .value { font-family: "Onest", system-ui, sans-serif; }
-  h1 { margin: 0 0 .5rem; font-size: clamp(2.25rem, 7vw, 3.5rem); line-height: 1; letter-spacing: -.03em; }
-  .lede { max-width: 38rem; margin: 0 0 1.75rem; color: var(--muted); }
-
-  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-bottom: 1rem; }
-  .toolbar .spacer { flex: 1; }
-
-  input[type="checkbox"] { position: absolute; opacity: 0; pointer-events: none; }
-  input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .toggle { display: inline-flex; align-items: center; gap: .55rem; cursor: pointer; }
-  .toggle span::before {
-    content: ""; display: inline-block; vertical-align: middle; width: 2rem; height: 1.1rem; margin-right: .55rem;
-    border-radius: 999px; background: var(--grid);
-    background-image: radial-gradient(circle at .55rem 50%, var(--panel) .4rem, transparent .42rem);
-    transition: background-color .15s;
-  }
-  .toggle input:checked + span::before {
-    background-color: var(--square);
-    background-image: radial-gradient(circle at calc(100% - .55rem) 50%, #fff .4rem, transparent .42rem);
-  }
-
-  button {
-    padding: .35rem .95rem; border: 0; border-radius: 999px; background: none; color: var(--muted);
-    font: inherit; cursor: pointer; box-shadow: inset 0 0 0 1px var(--grid); transition: color .15s, box-shadow .15s;
-  }
-  button:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--muted); }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .stage { border-radius: 1rem; background: var(--panel); box-shadow: 0 0 0 1px var(--grid); overflow: hidden; }
-  svg { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; user-select: none; }
-
-  .grid  { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .axis  { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .tick  { fill: var(--muted); font: 400 .3px "Onest", sans-serif; text-anchor: middle; pointer-events: none; }
-  .tick.end { text-anchor: end; }
-  .axis-name { fill: var(--ink); font: italic 500 .38px "Onest", sans-serif; pointer-events: none; }
-  .sq    { fill: color-mix(in srgb, var(--square) 22%, transparent); stroke: var(--square); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .line  { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-  .best  { stroke: var(--ink); }
-  .dot   { fill: var(--ink); stroke: var(--panel); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
-  .hit   { fill: transparent; cursor: grab; }
-  .hint  { fill: var(--muted); font: 400 .34px "Onest", sans-serif; text-anchor: middle; pointer-events: none; }
-
-  .readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1.25rem; margin-top: 1.5rem; }
-  .label { display: block; color: var(--muted); font-size: .85rem; }
-  .value { display: block; font-size: 1.6rem; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .readout .wide { grid-column: span 2; }
-  .empty { grid-column: 1 / -1; margin: 0; color: var(--muted); }
-</style>
-</head>
-<body>
-<main>
-  <h1>Візуалізація Лінійної Регресії</h1>
-  <p class="lede">Клацніть, щоб додати точку, перетягніть, щоб змістити її, двічі клацніть, щоб видалити. Метод найменших квадратів шукає лінію регресії, для якої сума площ квадратів залишків найменша.</p>
-
-  <div class="toolbar">
-    <label class="toggle"><input type="checkbox" id="squares" checked><span>Квадрати залишків</span></label>
-    <span class="spacer"></span>
-    <button id="scatter">Випадкові дані</button>
-    <button id="clear">Очистити</button>
-  </div>
-
-  <div class="stage"><svg id="stage" viewBox="-0.8 -0.6 13.7 9.3" role="img" aria-label="Діаграма розсіювання з лінією регресії"></svg></div>
-  <div class="readout" id="readout" aria-live="polite"></div>
-</main>
-
-<script>
-  const W = 12, H = 8;         
-
-  const svg = document.getElementById('stage');
-  const state = { points: [], squares: true, drag: null };
-
-  const sum = (items, f) => items.reduce((total, item) => total + f(item), 0);
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const predict = ({ m, b }, x) => m * x + b;
-  const sse = (points, line) => sum(points, p => (p.y - predict(line, p.x)) ** 2);
-
-  function leastSquares(points) {
-    const n = points.length;
-    if (n < 2) return null;
-    const mx = sum(points, p => p.x) / n;
-    const my = sum(points, p => p.y) / n;
-    const sxx = sum(points, p => (p.x - mx) ** 2);
-    if (sxx < 1e-9) return null;
-    const m = sum(points, p => (p.x - mx) * (p.y - my)) / sxx;
-    return { m, b: my - m * mx };
-  }
-
-  function scatter() {
-    const slope = (Math.random() < .5 ? -1 : 1) * (.25 + Math.random() * .5);
-    const noise = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
-    state.points = Array.from({ length: 14 }, () => {
-      const x = 1 + Math.random() * 10;
-      return { x, y: clamp(4 + slope * (x - 6) + noise(), .3, H - .3) };
-    });
-  }
-
-  const Y = y => H - y;
-
-  const gridMarkup = () => [
-    ...Array.from({ length: W + 1 }, (_, x) => `<line class="grid" x1="${x}" y1="0" x2="${x}" y2="${H}"/>`),
-    ...Array.from({ length: H + 1 }, (_, y) => `<line class="grid" x1="0" y1="${y}" x2="${W}" y2="${y}"/>`),
-  ].join('');
-
-  const lineMarkup = (line, cls) =>
-    `<line class="line ${cls}" x1="0" y1="${Y(line.b)}" x2="${W}" y2="${Y(predict(line, W))}"/>`;
-
-  const squareMarkup = line => state.points.map(({ x, y }) => {
-    const side = Math.abs(y - predict(line, x));
-    return `<rect class="sq" x="${x}" y="${Y(Math.max(y, predict(line, x)))}" width="${side}" height="${side}"/>`;
-  }).join('');
-
-  const pointMarkup = () => state.points.map(({ x, y }, i) =>
-    `<circle class="dot" cx="${x}" cy="${Y(y)}" r=".11"/><circle class="hit" data-i="${i}" cx="${x}" cy="${Y(y)}" r=".3"/>`
-  ).join('');
-
-  const ticks = (max, step) => Array.from({ length: max / step + 1 }, (_, k) => k * step);
-
-  const axesMarkup = () => [
-    `<path class="axis" d="M0 ${H}H${W + .3}M${W + .1} ${H - .13}L${W + .3} ${H}L${W + .1} ${H + .13}"/>`,
-    `<path class="axis" d="M0 ${H}V-.3M-.13 -.1L0 -.3L.13 -.1"/>`,
-    ...ticks(W, 2).map(x => `<text class="tick" x="${x}" y="${H + .5}">${x}</text>`),
-    ...ticks(H, 2).slice(1).map(y => `<text class="tick end" x="-.2" y="${Y(y) + .1}">${y}</text>`),
-    `<text class="axis-name" x="${W + .45}" y="${H + .12}">x</text>`,
-    `<text class="axis-name" x=".2" y="-.15">y</text>`,
-  ].join('');
-
-  const hintMarkup = () => state.points.length
-    ? ''
-    : `<text class="hint" x="${W / 2}" y="${H / 2}">Клацніть будь-де, щоб додати точку</text>`;
-
-  const stat = (label, value, cls = '') =>
-    `<div class="${cls}"><span class="label">${label}</span><span class="value">${value}</span></div>`;
-
-  const fmt = (n, digits = 2) => n.toFixed(digits).replace('-', '−');
-
-  function renderReadout(line) {
-    const el = document.getElementById('readout');
-    const { points } = state;
-    if (!points.length) {
-      el.innerHTML = '<p class="empty">Додайте кілька точок, щоб побачити лінію регресії.</p>';
-      return;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    const error = sse(points, line);
-    const sign = line.b < 0 ? '−' : '+';
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
 
-    const html = stat('Рівняння регресії', `y = ${fmt(line.m)}x ${sign} ${fmt(Math.abs(line.b))}`, 'wide')
-             + stat('Сума квадратів залишків', fmt(error));
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+    }
 
-    el.innerHTML = html;
-  }
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
 
-  function render() {
-    const line = leastSquares(state.points);
+    *,
+    *::before,
+    *::after {
+      box-sizing: inherit;
+    }
 
-    const plot = [
-      gridMarkup(),
-      line && state.squares && squareMarkup(line),
-      line && lineMarkup(line, 'best'),
-    ].filter(Boolean).join('');
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 1rem/1.55 "Onest", system-ui, sans-serif;
+    }
 
-    svg.innerHTML = [
-      `<clipPath id="plot"><rect width="${W}" height="${H}"/></clipPath>`,
-      `<g clip-path="url(#plot)">${plot}</g>`,
-      axesMarkup(),
-      pointMarkup(),
-      hintMarkup(),
-    ].filter(Boolean).join('');
+    main {
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 3rem;
+    }
 
-    if (line) renderReadout(line);
-    else document.getElementById('readout').innerHTML = '<p class="empty">Додайте щонайменше дві точки з різними значеннями x, щоб побудувати лінію регресії.</p>';
-  }
+    h1,
+    .value {
+      font-family: "Onest", system-ui, sans-serif;
+    }
 
-  function toData({ clientX, clientY }) {
-    const p = new DOMPoint(clientX, clientY).matrixTransform(svg.getScreenCTM().inverse());
-    return { x: clamp(p.x, 0, W), y: clamp(H - p.y, 0, H) };
-  }
+    h1 {
+      margin: 0 0 .5rem;
+      font-size: clamp(2.25rem, 7vw, 3.5rem);
+      line-height: 1;
+      letter-spacing: -.03em;
+    }
 
-  svg.addEventListener('pointerdown', e => {
-    const { i } = e.target.dataset;
-    if (i === undefined) state.points.push(toData(e));
-    state.drag = i === undefined ? state.points.length - 1 : +i;
-    svg.setPointerCapture(e.pointerId);
+    .lede {
+      max-width: 38rem;
+      margin: 0 0 1.75rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .75rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .toolbar .spacer {
+      flex: 1;
+    }
+
+    input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    input:focus-visible+span {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      cursor: pointer;
+    }
+
+    .toggle span::before {
+      content: "";
+      display: inline-block;
+      vertical-align: middle;
+      width: 2rem;
+      height: 1.1rem;
+      margin-right: .55rem;
+      border-radius: 999px;
+      background: var(--grid);
+      background-image: radial-gradient(circle at .55rem 50%, var(--panel) .4rem, transparent .42rem);
+      transition: background-color .15s;
+    }
+
+    .toggle input:checked+span::before {
+      background-color: var(--square);
+      background-image: radial-gradient(circle at calc(100% - .55rem) 50%, #fff .4rem, transparent .42rem);
+    }
+
+    button {
+      padding: .35rem .95rem;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px var(--grid);
+      transition: color .15s, box-shadow .15s;
+    }
+
+    button:hover {
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--muted);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .stage {
+      border-radius: 1rem;
+      background: var(--panel);
+      box-shadow: 0 0 0 1px var(--grid);
+      overflow: hidden;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .grid {
+      stroke: var(--grid);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .axis {
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .tick {
+      fill: var(--muted);
+      font: 400 .3px "Onest", sans-serif;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .tick.end {
+      text-anchor: end;
+    }
+
+    .axis-name {
+      fill: var(--ink);
+      font: italic 500 .38px "Onest", sans-serif;
+      pointer-events: none;
+    }
+
+    .sq {
+      fill: color-mix(in srgb, var(--square) 22%, transparent);
+      stroke: var(--square);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .line {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .dot {
+      fill: var(--ink);
+      stroke: var(--panel);
+      stroke-width: 2;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    .hit {
+      fill: transparent;
+      cursor: grab;
+    }
+
+    .hint {
+      fill: var(--muted);
+      font: 400 .34px "Onest", sans-serif;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .readout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: .85rem;
+    }
+
+    .value {
+      display: block;
+      font-size: 1.6rem;
+      font-weight: 500;
+      letter-spacing: -.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout .wide {
+      grid-column: span 2;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>Візуалізація Лінійної Регресії</h1>
+    <p class="lede">Клацніть, щоб додати точку, перетягніть, щоб змістити її, двічі клацніть, щоб видалити. Метод
+      найменших квадратів шукає лінію регресії, для якої сума площ квадратів залишків найменша.</p>
+
+    <div class="toolbar">
+      <label class="toggle"><input type="checkbox" id="squares" checked><span>Квадрати залишків</span></label>
+      <span class="spacer"></span>
+      <button id="scatter">Випадкові дані</button>
+      <button id="clear">Очистити</button>
+    </div>
+
+    <div class="stage"><svg id="stage" viewBox="-0.8 -0.6 13.7 9.3" role="img"
+        aria-label="Діаграма розсіювання з лінією регресії"></svg></div>
+    <div class="readout" id="readout" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const WIDTH = 12;
+    const HEIGHT = 8;
+    const POINT_COUNT = 14;
+
+    const svg = document.getElementById('stage');
+    const readout = document.getElementById('readout');
+
+    const state = {
+      points: [],
+      showSquares: true,
+      draggedIndex: null,
+    };
+
+    const sum = (items, valueOf) => items.reduce((total, item) => total + valueOf(item), 0);
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+    const yOnLine = (line, x) => line.slope * x + line.intercept;
+    const residual = (line, point) => point.y - yOnLine(line, point.x);
+
+    const sumOfSquaredResiduals = (line, points) =>
+      sum(points, point => residual(line, point) ** 2);
+
+    function fitLine(points) {
+      if (points.length < 2) return null;
+
+      const meanX = sum(points, p => p.x) / points.length;
+      const meanY = sum(points, p => p.y) / points.length;
+      const sumXX = sum(points, p => (p.x - meanX) ** 2);
+      const sumXY = sum(points, p => (p.x - meanX) * (p.y - meanY));
+      if (sumXX < 1e-9) return null; // усі точки мають однакове x
+
+      const slope = sumXY / sumXX;
+      return {slope, intercept: meanY - slope * meanX};
+    }
+
+    function randomPoints() {
+      const slope = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.5);
+      const noise = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
+
+      return Array.from({length: POINT_COUNT}, () => {
+        const x = 1 + Math.random() * 10;
+        return {x, y: clamp(4 + slope * (x - 6) + noise(), 0.3, HEIGHT - 0.3)};
+      });
+    }
+
+    const svgY = y => HEIGHT - y;
+
+    const gridMarkup = () => [
+      ...Array.from({length: WIDTH + 1}, (_, x) => `<line class="grid" x1="${x}" y1="0" x2="${x}" y2="${HEIGHT}"/>`),
+      ...Array.from({length: HEIGHT + 1}, (_, y) => `<line class="grid" x1="0" y1="${y}" x2="${WIDTH}" y2="${y}"/>`),
+    ].join('');
+
+    const ticks = (max, step) => Array.from({length: max / step + 1}, (_, k) => k * step);
+
+    const axesMarkup = () => [
+      `<path class="axis" d="M0 ${HEIGHT}H${WIDTH + .3}M${WIDTH + .1} ${HEIGHT - .13}L${WIDTH + .3} ${HEIGHT}L${WIDTH + .1} ${HEIGHT + .13}"/>`,
+      `<path class="axis" d="M0 ${HEIGHT}V-.3M-.13 -.1L0 -.3L.13 -.1"/>`,
+      ...ticks(WIDTH, 2).map(x => `<text class="tick" x="${x}" y="${HEIGHT + .5}">${x}</text>`),
+      ...ticks(HEIGHT, 2).slice(1).map(y => `<text class="tick end" x="-.2" y="${svgY(y) + .1}">${y}</text>`),
+      `<text class="axis-name" x="${WIDTH + .45}" y="${HEIGHT + .12}">x</text>`,
+      `<text class="axis-name" x=".2" y="-.15">y</text>`,
+    ].join('');
+
+    const lineMarkup = line =>
+      `<line class="line" x1="0" y1="${svgY(yOnLine(line, 0))}" x2="${WIDTH}" y2="${svgY(yOnLine(line, WIDTH))}"/>`;
+
+    const squaresMarkup = line => state.points.map(point => {
+      const side = Math.abs(residual(line, point));
+      const top = Math.max(point.y, yOnLine(line, point.x));
+      return `<rect class="sq" x="${point.x}" y="${svgY(top)}" width="${side}" height="${side}"/>`;
+    }).join('');
+
+    const pointsMarkup = () => state.points.map(({x, y}, index) =>
+      `<circle class="dot" cx="${x}" cy="${svgY(y)}" r=".11"/>` +
+      `<circle class="hit" data-index="${index}" cx="${x}" cy="${svgY(y)}" r=".3"/>`
+    ).join('');
+
+    const hintMarkup = () => state.points.length
+      ? ''
+      : `<text class="hint" x="${WIDTH / 2}" y="${HEIGHT / 2}">Клацніть будь-де, щоб додати точку</text>`;
+
+    const format = (n, digits = 2) => n.toFixed(digits).replace('-', '−');
+
+    const stat = (label, value, cls = '') =>
+      `<div class="${cls}"><span class="label">${label}</span><span class="value">${value}</span></div>`;
+
+    function renderReadout(line) {
+      if (!line) {
+        readout.innerHTML = `<p class="empty">${state.points.length
+          ? 'Додайте щонайменше дві точки з різними значеннями x, щоб побудувати лінію регресії.'
+          : 'Додайте кілька точок, щоб побачити лінію регресії.'}</p>`;
+        return;
+      }
+
+      const sign = line.intercept < 0 ? '−' : '+';
+      const equation = `y = ${format(line.slope)}x ${sign} ${format(Math.abs(line.intercept))}`;
+
+      readout.innerHTML =
+        stat('Рівняння регресії', equation, 'wide') +
+        stat('Сума квадратів залишків', format(sumOfSquaredResiduals(line, state.points)));
+    }
+
+    function render() {
+      const line = fitLine(state.points);
+
+      const plotLayers = [
+        gridMarkup(),
+        line && state.showSquares ? squaresMarkup(line) : '',
+        line ? lineMarkup(line) : '',
+      ].join('');
+
+      svg.innerHTML = [
+        `<clipPath id="plot"><rect width="${WIDTH}" height="${HEIGHT}"/></clipPath>`,
+        `<g clip-path="url(#plot)">${plotLayers}</g>`,
+        axesMarkup(),
+        pointsMarkup(),
+        hintMarkup(),
+      ].join('');
+
+      renderReadout(line);
+    }
+
+    function toPlotCoords({clientX, clientY}) {
+      const p = new DOMPoint(clientX, clientY).matrixTransform(svg.getScreenCTM().inverse());
+      return {x: clamp(p.x, 0, WIDTH), y: clamp(HEIGHT - p.y, 0, HEIGHT)};
+    }
+
+    svg.addEventListener('pointerdown', event => {
+      const {index} = event.target.dataset;
+      if (index === undefined) state.points.push(toPlotCoords(event));
+
+      state.draggedIndex = index === undefined ? state.points.length - 1 : Number(index);
+      svg.setPointerCapture(event.pointerId);
+      render();
+    });
+
+    svg.addEventListener('pointermove', event => {
+      if (state.draggedIndex === null) return;
+      state.points[state.draggedIndex] = toPlotCoords(event);
+      render();
+    });
+
+    svg.addEventListener('pointerup', () => {state.draggedIndex = null;});
+
+    svg.addEventListener('dblclick', event => {
+      const {index} = event.target.dataset;
+      if (index === undefined) return;
+      state.points.splice(Number(index), 1);
+      render();
+    });
+
+    document.getElementById('squares').addEventListener('change', event => {
+      state.showSquares = event.target.checked;
+      render();
+    });
+
+    document.getElementById('scatter').addEventListener('click', () => {
+      state.points = randomPoints();
+      render();
+    });
+
+    document.getElementById('clear').addEventListener('click', () => {
+      state.points = [];
+      render();
+    });
+
+    state.points = randomPoints();
     render();
-  });
-
-  svg.addEventListener('pointermove', e => {
-    if (state.drag === null) return;
-    state.points[state.drag] = toData(e);
-    render();
-  });
-
-  svg.addEventListener('pointerup', () => { state.drag = null; });
-
-  svg.addEventListener('dblclick', e => {
-    const { i } = e.target.dataset;
-    if (i === undefined) return;
-    state.points.splice(+i, 1);
-    render();
-  });
-
-  document.getElementById('squares').addEventListener('change', e => {
-    state.squares = e.target.checked;
-    render();
-  });
-  document.getElementById('scatter').addEventListener('click', () => { scatter(); render(); });
-  document.getElementById('clear').addEventListener('click', () => { state.points = []; render(); });
-
-  scatter();
-  render();
-</script>
+  </script>
 </body>
+
 </html>
